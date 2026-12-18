@@ -9,7 +9,7 @@ app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 N = 300
 INITIAL = list("ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ")
 MEDIAL = list("ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ")
-FINAL = [''] + list("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ")
+FINAL = [''] + list("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ")
 VCLASS = {v: ('horizontal' if v in 'ㅗㅛㅜㅠㅡ' else 'vertical' if v in 'ㅏㅐㅑㅒㅓㅔㅕㅖㅣ' else 'compound') for v in MEDIAL}
 
 def gname(ch): return 'uni%04X' % ord(ch)
