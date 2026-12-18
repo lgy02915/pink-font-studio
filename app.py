@@ -103,66 +103,6 @@ def home(): return app.send_static_file('index.html')
 @app.get('/healthz')
 def health(): return jsonify(status='ok')
 
-@app.post('/ai/generate')
-def ai_generate():
-    """Generate editable Hangul jamo stroke vectors through a server-side OpenAI API key."""
-    api_key = os.environ.get('OPENAI_API_KEY')
-    if not api_key:
-        return jsonify(error='AI 연결 설정이 아직 없어요. Render 환경 변수에 OPENAI_API_KEY를 등록해야 해요.'), 503
-    try:
-        import requests
-        data = request.get_json(silent=True) or {}
-        mode = data.get('mode', 'blank')
-        prompt = str(data.get('prompt', '읽기 쉬운 부드러운 손글씨'))[:240]
-        reference = data.get('reference', {}) if mode == 'learn' else {}
-        if not isinstance(reference, dict): reference = {}
-        # Core editable units: 19 initials in three layouts, 21 vowels, and 27 finals.
-        keys = [f'I:{c}:{v}' for c in INITIAL for v in ('vertical','horizontal','compound')]
-        keys += [f'V:{c}' for c in MEDIAL]
-        keys += [f'F:{c}' for c in FINAL if c]
-        reference_json = json.dumps(reference, ensure_ascii=False)[:14000]
-        system = ('You design original Korean handwriting fonts. Return ONLY valid JSON with a components object. '
-                  'Each components value is an array of strokes; each stroke has points as arrays of 2 numbers in 0..300 and width 3..22. '
-                  'Use 1..4 strokes per glyph, 2..8 points per stroke. Draw recognizable, coherent Korean jamo, not text descriptions. '
-                  'Keep glyphs centered in a 300x300 square, consistent baseline and style. Do not include markdown.')
-        task = ('Create an original, legible handwriting style: '+prompt+'. '
-                'Generate every requested key with a complete vector drawing. Keys: '+json.dumps(keys, ensure_ascii=False)+'.')
-        if mode == 'learn' and reference:
-            task += (' Use these user-drawn stroke samples as visual style references. Preserve their general stroke character, proportions, and irregularities while completing missing keys. '
-                     'Reference components JSON: '+reference_json)
-        else:
-            task += ' Start from a blank project; do not require any user-provided strokes.'
-        payload = {'model': os.environ.get('OPENAI_MODEL','gpt-4o-mini'), 'messages':[{'role':'system','content':system},{'role':'user','content':task}], 'response_format':{'type':'json_object'}, 'temperature':0.8, 'max_tokens':12000}
-        resp = requests.post('https://api.openai.com/v1/chat/completions', headers={'Authorization':'Bearer '+api_key,'Content-Type':'application/json'}, json=payload, timeout=120)
-        if resp.status_code >= 400:
-            app.logger.error('AI provider error %s: %s', resp.status_code, resp.text[:500])
-            return jsonify(error='AI 서비스 응답에 문제가 있어요. API 설정과 사용 가능 상태를 확인해 주세요.'), 502
-        content = resp.json()['choices'][0]['message']['content']
-        result = json.loads(content)
-        raw = result.get('components', {})
-        if not isinstance(raw, dict): raise ValueError('invalid components')
-        clean = {}
-        for key in keys:
-            strokes = raw.get(key, [])
-            if not isinstance(strokes, list): continue
-            valid=[]
-            for st in strokes[:6]:
-                if not isinstance(st, dict) or not isinstance(st.get('points'), list): continue
-                pts=[]
-                for pt in st['points'][:12]:
-                    if isinstance(pt,list) and len(pt)==2:
-                        try: pts.append([max(0,min(300,float(pt[0]))),max(0,min(300,float(pt[1])))])
-                        except (TypeError,ValueError): pass
-                if pts: valid.append({'points':pts,'width':max(2,min(36,float(st.get('width',10))))})
-            if valid: clean[key]=valid
-        if len(clean) < 70: raise ValueError('too few glyphs returned')
-        return jsonify(components=clean, generated=len(clean), total=len(keys))
-    except requests.exceptions.Timeout:
-        return jsonify(error='AI 생성 시간이 초과됐어요. 다시 시도해 주세요.'), 504
-    except Exception as exc:
-        app.logger.exception('AI handwriting generation failed: %s', exc)
-        return jsonify(error='AI 결과를 글자 데이터로 변환하지 못했어요. 다시 생성해 주세요.'), 502
-
 @app.post('/generate')
 def generate():
     data = request.get_json(silent=True) or {}
