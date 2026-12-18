@@ -15,9 +15,19 @@ SPECIAL_CHARS = ['-', ',', '.', '&', '@', '!', '?', '#', '%', '+', '=', '/', ':'
 
 def gname(ch): return 'uni%04X' % ord(ch)
 def polygon(pen, pts):
+    # TrueType glyf coordinates must be integers. Canvas strokes arrive as floats;
+    # round them before passing them to TTGlyphPen to avoid compile-time failures.
     if len(pts) < 3: return
-    pen.moveTo(pts[0])
-    for p in pts[1:]: pen.lineTo(p)
+    clean = []
+    for point in pts:
+        try:
+            x, y = int(round(float(point[0]))), int(round(float(point[1])))
+        except (TypeError, ValueError, OverflowError, IndexError):
+            continue
+        if not clean or (x, y) != clean[-1]: clean.append((x, y))
+    if len(clean) < 3: return
+    pen.moveTo(clean[0])
+    for point in clean[1:]: pen.lineTo(point)
     pen.closePath()
 def circles(cx, cy, r): return [(cx + math.cos(i * math.pi / 6) * r, cy + math.sin(i * math.pi / 6) * r) for i in range(12)]
 def draw_strokes(pen, strokes, box, weight):
