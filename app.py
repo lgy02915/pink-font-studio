@@ -22,8 +22,8 @@ def polygon(pen, pts):
 def circles(cx, cy, r): return [(cx + math.cos(i * math.pi / 6) * r, cy + math.sin(i * math.pi / 6) * r) for i in range(12)]
 def draw_strokes(pen, strokes, box, weight):
     x0, y0, w, h = box
-    rad = max(1, weight / 2)
     for st in strokes:
+        rad = max(1, float(st.get('width', weight)) / 2)
         pts = st.get('points', [])
         mapped = [(x0 + x * w / N, y0 + (N - y) * h / N) for x, y in pts]
         if len(mapped) == 1:
@@ -119,7 +119,10 @@ def generate():
                 if isinstance(p, (list, tuple)) and len(p) == 2:
                     try: normalized.append([max(0, min(300, float(p[0]))), max(0, min(300, float(p[1])))])
                     except (TypeError, ValueError): pass
-            total += len(normalized); clean[key].append({'points': normalized})
+            total += len(normalized); 
+            try: stroke_width = max(1, min(48, float(s.get('width', data.get('weight', 12)))))
+            except (TypeError, ValueError): stroke_width = 12
+            clean[key].append({'points': normalized, 'width': stroke_width})
     if total > 30000: return jsonify(error='획이 너무 많아요. 나누어 저장해 주세요.'), 413
     name = re.sub(r'[^0-9A-Za-z가-힣 _-]', '', str(data.get('fontName','Pink Handwriting')))[:40].strip() or 'Pink Handwriting'
     try: weight = max(2, min(36, float(data.get('weight', 12))))
