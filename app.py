@@ -36,7 +36,12 @@ def draw_strokes(pen, strokes, box, weight):
             polygon(pen, [(a[0]+nx,a[1]+ny),(b[0]+nx,b[1]+ny),(b[0]-nx,b[1]-ny),(a[0]-nx,a[1]-ny)])
             polygon(pen, circles(*a, rad)); polygon(pen, circles(*b, rad))
 def glyph_for(ch, components, weight):
+    # A directly drawn complete Hangul syllable overrides the composed jamo version.
+    direct = components.get('G:' + ch)
     pen = TTGlyphPen(None)
+    if isinstance(direct, list) and any(s.get('points') for s in direct if isinstance(s, dict)):
+        draw_strokes(pen, direct, (100, 100, 800, 800), weight)
+        return pen.glyph()
     cp = ord(ch) - 0xAC00
     ini, med, fin = INITIAL[cp // 588], MEDIAL[(cp % 588) // 28], FINAL[cp % 28]
     cls = VCLASS[med]
@@ -141,6 +146,12 @@ def generate():
         else:
             draw_strokes(pen, clean.get('F:'+ch, []), (150,150,700,700), weight)
         gd[gn] = pen.glyph(); metrics[gn] = (max(300, 1000+spacing), 0)
+    # User-drawn Latin letters and digits, each independently editable.
+    for ch in '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz':
+        code=ord(ch); gn=gname(ch); order.append(gn); cmap[code]=gn
+        pen=TTGlyphPen(None)
+        draw_strokes(pen, clean.get('A:'+ch, []), (100,100,800,800), weight)
+        gd[gn]=pen.glyph(); metrics[gn]=(1000+spacing,0)
     # User-drawn punctuation and common special characters. Each has its own editable glyph.
     for ch in SPECIAL_CHARS:
         code=ord(ch); gn=gname(ch); order.append(gn); cmap[code]=gn
@@ -153,7 +164,7 @@ def generate():
     fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(gd)
     fb.setupHorizontalMetrics(metrics); fb.setupHorizontalHeader(ascent=900, descent=-100)
     ps = re.sub(r'[^A-Za-z0-9-]', '', name.replace(' ','-'))[:40] or 'Pink-Handwriting'
-    fb.setupNameTable({'familyName':name,'styleName':'Regular','uniqueFontIdentifier':name+' Regular','fullName':name+' Regular','psName':ps+'-Regular','version':'Version 6.0'})
+    fb.setupNameTable({'familyName':name,'styleName':'Regular','uniqueFontIdentifier':name+' Regular','fullName':name+' Regular','psName':ps+'-Regular','version':'Version 10.0'})
     fb.setupOS2(sTypoAscender=900,sTypoDescender=-100,usWinAscent=900,usWinDescent=100)
     fb.setupPost(); fb.setupMaxp(); out = BytesIO(); fb.save(out); out.seek(0)
     filename = re.sub(r'[^0-9A-Za-z가-힣_-]', '_', name) + '.ttf'
