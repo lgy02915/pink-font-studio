@@ -46,6 +46,52 @@ def glyph_for(ch, components, weight):
     for key, box in boxes: draw_strokes(pen, components.get(key, []), box, weight)
     return pen.glyph()
 
+def symbol_glyph(ch):
+    pen = TTGlyphPen(None)
+    def poly(points): polygon(pen, points)
+    if ch in ('♥', '♡'):
+        pts=[]
+        for i in range(80):
+            t=2*math.pi*i/80
+            x=16*math.sin(t)**3
+            y=13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t)
+            pts.append((500+x*18, 470+y*18))
+        poly(pts)
+        if ch == '♡':
+            inner=[]
+            for i in range(80):
+                t=2*math.pi*i/80
+                x=16*math.sin(t)**3
+                y=13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t)
+                inner.append((500+x*12, 470+y*12))
+            poly(list(reversed(inner)))
+    elif ch in ('★','☆'):
+        pts=[]
+        for i in range(10):
+            a=math.pi/2+i*math.pi/5
+            r=360 if i%2==0 else 155
+            pts.append((500+math.cos(a)*r,500+math.sin(a)*r))
+        poly(pts)
+        if ch=='☆':
+            inner=[]
+            for i in range(10):
+                a=math.pi/2+i*math.pi/5
+                r=235 if i%2==0 else 85
+                inner.append((500+math.cos(a)*r,500+math.sin(a)*r))
+            poly(list(reversed(inner)))
+    elif ch=='☺':
+        poly(circles(500,500,390))
+        poly(circles(370,590,38)); poly(circles(630,590,38))
+        # simple smiling curve as a thick segmented stroke
+        draw_strokes(pen,[{'points':[[330,390],[400,320],[500,285],[600,320],[670,390]]}],(230,210,540,300),70)
+    elif ch=='✓':
+        draw_strokes(pen,[{'points':[[180,500],[400,270],[830,760]]}],(100,100,800,800),95)
+    elif ch in ('♪','♫'):
+        draw_strokes(pen,[{'points':[[650,250],[650,800],[820,760],[820,330]]}],(120,100,760,800),75)
+        poly(circles(560,220,95))
+        if ch=='♫': poly(circles(730,160,95))
+    return pen.glyph()
+
 @app.get('/')
 def home(): return app.send_static_file('index.html')
 @app.get('/healthz')
@@ -81,14 +127,36 @@ def generate():
     for code in range(0xAC00, 0xD7A4):
         ch = chr(code); gn = gname(ch); order.append(gn); cmap[code] = gn
         gd[gn] = glyph_for(ch, clean, weight); metrics[gn] = (max(300, 1000+spacing), 0)
+    # Standalone compatibility jamo let users inspect saved consonants/vowels directly.
+    for ch in INITIAL + MEDIAL + [x for x in FINAL if x]:
+        code = ord(ch)
+        if code in cmap: continue
+        gn = gname(ch); order.append(gn); cmap[code] = gn
+        pen = TTGlyphPen(None)
+        if ch in INITIAL:
+            draw_strokes(pen, clean.get('I:'+ch+':vertical', []), (150,150,700,700), weight)
+        elif ch in MEDIAL:
+            draw_strokes(pen, clean.get('V:'+ch, []), (150,150,700,700), weight)
+        else:
+            draw_strokes(pen, clean.get('F:'+ch, []), (150,150,700,700), weight)
+        gd[gn] = pen.glyph(); metrics[gn] = (max(300, 1000+spacing), 0)
+    for ch in ['♡','♥','☆','★','☺','✓','♪','♫']:
+        code=ord(ch); gn=gname(ch); order.append(gn); cmap[code]=gn
+        gd[gn]=symbol_glyph(ch); metrics[gn]=(1000+spacing,0)
     fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(gd)
     fb.setupHorizontalMetrics(metrics); fb.setupHorizontalHeader(ascent=900, descent=-100)
     ps = re.sub(r'[^A-Za-z0-9-]', '', name.replace(' ','-'))[:40] or 'Pink-Handwriting'
-    fb.setupNameTable({'familyName':name,'styleName':'Regular','uniqueFontIdentifier':name+' Regular','fullName':name+' Regular','psName':ps+'-Regular','version':'Version 3.0'})
+    fb.setupNameTable({'familyName':name,'styleName':'Regular','uniqueFontIdentifier':name+' Regular','fullName':name+' Regular','psName':ps+'-Regular','version':'Version 5.0'})
     fb.setupOS2(sTypoAscender=900,sTypoDescender=-100,usWinAscent=900,usWinDescent=100)
     fb.setupPost(); fb.setupMaxp(); out = BytesIO(); fb.save(out); out.seek(0)
     filename = re.sub(r'[^0-9A-Za-z가-힣_-]', '_', name) + '.ttf'
-    return send_file(out, mimetype='font/ttf', as_attachment=True, download_name=filename)
+    preview = request.args.get('preview') == '1'
+    return send_file(out, mimetype='font/ttf', as_attachment=not preview, download_name=filename, max_age=0)
 @app.errorhandler(413)
 def large(e): return jsonify(error='입력 데이터가 너무 커요. 저장한 글자 수를 줄여 주세요.'), 413
+
+@app.errorhandler(Exception)
+def unexpected(e):
+    app.logger.exception('요청 처리 중 오류가 발생했습니다.')
+    return jsonify(error='폰트 생성 중 문제가 발생했어요. 저장한 글자 모양을 확인한 뒤 다시 시도해 주세요.'), 500
 if __name__ == '__main__': app.run(host='0.0.0.0', port=int(os.environ.get('PORT',8765)))
