@@ -11,6 +11,7 @@ INITIAL = list("ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ")
 MEDIAL = list("ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ")
 FINAL = [''] + list("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ")
 VCLASS = {v: ('horizontal' if v in 'ㅗㅛㅜㅠㅡ' else 'vertical' if v in 'ㅏㅐㅑㅒㅓㅔㅕㅖㅣ' else 'compound') for v in MEDIAL}
+SPECIAL_CHARS = ['-', ',', '.', '&', '@', '!', '?', '#', '%', '+', '=', '/', ':', ';', '(', ')', '[', ']', '_', chr(92), "'", '"', '~', '$', '*', '{', '}', '<', '>', '|', '^', '₩']
 
 def gname(ch): return 'uni%04X' % ord(ch)
 def polygon(pen, pts):
@@ -140,13 +141,19 @@ def generate():
         else:
             draw_strokes(pen, clean.get('F:'+ch, []), (150,150,700,700), weight)
         gd[gn] = pen.glyph(); metrics[gn] = (max(300, 1000+spacing), 0)
+    # User-drawn punctuation and common special characters. Each has its own editable glyph.
+    for ch in SPECIAL_CHARS:
+        code=ord(ch); gn=gname(ch); order.append(gn); cmap[code]=gn
+        pen=TTGlyphPen(None)
+        draw_strokes(pen, clean.get('S:'+ch, []), (100,100,800,800), weight)
+        gd[gn]=pen.glyph(); metrics[gn]=(1000+spacing,0)
     for ch in ['♡','♥','☆','★','☺','✓','♪','♫']:
         code=ord(ch); gn=gname(ch); order.append(gn); cmap[code]=gn
         gd[gn]=symbol_glyph(ch); metrics[gn]=(1000+spacing,0)
     fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(gd)
     fb.setupHorizontalMetrics(metrics); fb.setupHorizontalHeader(ascent=900, descent=-100)
     ps = re.sub(r'[^A-Za-z0-9-]', '', name.replace(' ','-'))[:40] or 'Pink-Handwriting'
-    fb.setupNameTable({'familyName':name,'styleName':'Regular','uniqueFontIdentifier':name+' Regular','fullName':name+' Regular','psName':ps+'-Regular','version':'Version 5.0'})
+    fb.setupNameTable({'familyName':name,'styleName':'Regular','uniqueFontIdentifier':name+' Regular','fullName':name+' Regular','psName':ps+'-Regular','version':'Version 6.0'})
     fb.setupOS2(sTypoAscender=900,sTypoDescender=-100,usWinAscent=900,usWinDescent=100)
     fb.setupPost(); fb.setupMaxp(); out = BytesIO(); fb.save(out); out.seek(0)
     filename = re.sub(r'[^0-9A-Za-z가-힣_-]', '_', name) + '.ttf'
