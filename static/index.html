@@ -30,6 +30,11 @@
 .pen-choice-name small{font-size:10px;color:#a65a7b;background:#f6e8ee;border-radius:99px;padding:2px 7px;width:max-content}
 .pen-choice svg{width:76px;height:30px;flex:0 0 76px}
 @media(max-width:520px){.pen-choice-grid{gap:6px}.pen-choice{padding:7px!important;min-height:58px}.pen-choice svg{width:62px;flex-basis:62px}}
+</style><style>
+.symbol-group{margin:12px 0 16px;padding:10px;border:1px solid #f0d5e2;border-radius:13px;background:#fffafd}
+.symbol-group-title{display:block;color:#a94d7d;font-size:13px;margin:0 0 9px}
+.symbol-group .special-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:7px}
+.symbol-group .special-list button{min-height:39px;font-size:18px;padding:5px}
 </style></head><body><a class="dodo-ad left" href="https://www.instagram.com/dodo_theme/" target="_blank" rel="noopener noreferrer" aria-label="도도테마 인스타그램 방문"><span class="ad-mark">♡</span><strong>도도테마</strong><span class="ad-copy">감성 가득한<br>테마와 소품을<br>만나보세요</span><span class="ad-cta">INSTAGRAM</span><span class="ad-note">눌러서 인스타그램<br>방문하기</span></a><a class="dodo-ad right" href="https://www.instagram.com/dodo_theme/" target="_blank" rel="noopener noreferrer" aria-label="도도테마 인스타그램 팔로우"><span class="ad-mark">✿</span><strong>도도테마</strong><span class="ad-copy">새로운 테마 소식과<br>귀여운 디자인을<br>구경해 보세요</span><span class="ad-cta">FOLLOW US</span><span class="ad-note">도도테마 공식 계정</span></a><header><h1>♡ Pink Font Studio</h1><span class="brand-stamp">도도테마</span><p>내 손글씨로 만드는 나만의 한글 폰트 작업실</p></header><main><div><section class="card"><h2>1. 폰트 설정</h2><div class="field"><label>폰트 이름</label><input id="fontName" value="My Pink Font" maxlength="40"></div><div class="field"><label>글씨 굵기 <span id="wv">12</span></label><input id="weight" type="range" min="2" max="36" value="12"></div><div class="field"><label>글자 간격 <span id="sv">0</span></label><input id="spacing" type="range" min="-100" max="300" value="0"></div><div class="field"><label>빠른 스타일</label><div class="tabs" id="presets"><button class="alt" data-weight="7" data-spacing="15">얇고 여리게</button><button class="alt" data-weight="12" data-spacing="0">기본 손글씨</button><button class="alt" data-weight="20" data-spacing="25">도톰하고 귀엽게</button><button class="alt" data-weight="28" data-spacing="-10">통통하게</button></div></div>
 <div class="field" id="styleAssistant" style="padding:14px;border:1px solid #f0cddd;border-radius:14px;background:#fff7fa">
 <label>✨ 무료 글씨체 자동 생성</label>
@@ -80,7 +85,15 @@
 </div><div class="help-tip"><b>처음 시작하는 분께 드리는 팁</b><br>처음부터 모든 글자를 다 등록할 필요는 없어요. 먼저 자주 쓰는 자음과 모음 몇 개를 등록해 미리보기로 확인한 뒤, 필요한 글자를 조금씩 추가해 보세요. 태블릿에서는 전자펜이나 손가락으로 입력할 수 있어요.</div></section></div></main><script>
 const $=id=>document.getElementById(id),pad=$('pad'),ctx=pad.getContext('2d');const I=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'],V=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'],F=['없음',...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
 let kind='I',variant='vertical',part='ㄱ',components={},strokes=[],drawing=false,undoStack=[],redoStack=[],guideUrl=null,liveFontUrl=null,liveFontFamily='PinkLivePreview',activePen='pen';
-const S=['-',',','.','&','@','!','?','#','%','+','=','/',':',';','(',')','[',']','_','\\',"'",'"','~','$','*','{','}','<','>','|','^','₩'],A=[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'];
+const SYMBOL_GROUPS=[
+ {name:'문장·괄호',items:[...'-,.&@!?＃#％%＋+=÷×−*/\\\\:;()[]{}<>「」『』【】〈〉《》「」!?¿¡…·※№§¶†‡']},
+ {name:'통화·숫자',items:[...'₩$€£¥¢₹₽₺₫₴₦₱₲₡₵₸₼₾٪‰°℃℉№']},
+ {name:'도형·도트',items:[...'○●◯◎◉◌◍◐◑◒◓◔◕◖◗◦•∙·□■▢▣▤▥▦▧▨▩▪▫▬▭▮▯△▲▽▼▷▶◁◀◇◆◈◊⬠⬡']},
+ {name:'하트·별·카드',items:[...'♡♥❤❥❣ღდ۵☆★✦✧✩✪✫✬✭✮✯✰❀✿❁❃❋☘♧♣♤♠♡♦♢']},
+ {name:'화살표·방향',items:[...'←↑→↓↔↕↖↗↘↙⇐⇑⇒⇓⇔⇕➜➝➞➟➠➡⬅⬆⬇↩↪↶↷']},
+ {name:'음악·체크·기타',items:[...'♪♫♬♩♭♮♯✓✔✕✖✗✘☑☒☀☁☂☃☄☾☽☺☻☹⚑⚐⚡♨']}
+];
+const S=[...new Set(SYMBOL_GROUPS.flatMap(g=>g.items))],A=[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'];
 const variants=['vertical','horizontal','compound'];
 function key(){return kind==='I'?`I:${part}:${variant}`:kind==='V'?`V:${part}`:kind==='F'?(part==='없음'?'':`F:${part}`):kind==='G'?`G:${part}`:kind==='A'?`A:${part}`:`S:${part}`}
 function snapshot(){undoStack.push(JSON.stringify(strokes));if(undoStack.length>80)undoStack.shift();redoStack=[];buttonsHistory()}
@@ -113,7 +126,7 @@ function render(){
   }
   ctx.restore();
  }
-}function refresh(){let list=kind==='I'?I:kind==='V'?V:kind==='F'?F:kind==='S'?S:kind==='A'?A:['가'];$('part').replaceChildren(...list.map(x=>new Option(x===' '?'(공백)':x,x)));part=list[0];$('variantWrap').style.display=kind==='I'?'block':'none';$('specialHint').style.display=kind==='S'?'block':'none';$('wholeGlyphWrap').style.display=kind==='G'?'block':'none';$('specialPicker').innerHTML=kind==='S'?S.map(x=>`<button type="button" class="alt" data-special="${x===' '? ' ':x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;')}">${x===' '?'␠':x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}</button>`).join(''):'';loadCurrent()}
+}function refresh(){let list=kind==='I'?I:kind==='V'?V:kind==='F'?F:kind==='S'?S:kind==='A'?A:['가'];$('part').replaceChildren(...list.map(x=>new Option(x===' '?'(공백)':x,x)));part=list[0];$('variantWrap').style.display=kind==='I'?'block':'none';$('specialHint').style.display=kind==='S'?'block':'none';$('wholeGlyphWrap').style.display=kind==='G'?'block':'none';$('specialPicker').innerHTML=kind==='S'?SYMBOL_GROUPS.map(g=>`<section class="symbol-group"><strong class="symbol-group-title">${g.name}</strong><div class="special-list">${g.items.filter((x,i,a)=>S.includes(x)&&a.indexOf(x)===i).map(x=>`<button type="button" class="alt" data-special="${x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;')}">${x}</button>`).join('')}</div></section>`).join(''):'';loadCurrent()}
 function loadCurrent(){part=kind==='G'?($('wholeGlyph').value||'가'):($('part').value||part);if(kind==='G'&&!/[가-힣]/.test(part))part='가';strokes=JSON.parse(JSON.stringify(components[key()]||[]));$('current').textContent=(kind==='S'?'특수문자 · ':kind==='G'?'완성형 직접 수정 · ':kind==='A'?'영문·숫자 · ':'')+part+(kind==='I'?` · ${variant==='vertical'?'세로용':variant==='horizontal'?'가로용':'복합용'}`:'');document.querySelectorAll('#specialPicker button').forEach(b=>b.classList.toggle('on',b.dataset.special===part));undoStack=[];redoStack=[];buttonsHistory();render()}
 function updateProgress(){let keys=Object.keys(components),ic=keys.filter(k=>k.startsWith('I:')).length,vc=keys.filter(k=>k.startsWith('V:')).length,fc=keys.filter(k=>k.startsWith('F:')).length,total=ic+vc+fc;$('iCount').textContent=ic;$('vCount').textContent=vc;$('fCount').textContent=fc;$('progressText').textContent=`${total} / 105개 자모 모양 저장`;$('progressBar').style.width=(total/105*100)+'%';$('saved').textContent=keys.length?keys.join(' · '):'아직 저장한 글자가 없어요.'}
 $('kindTabs').onclick=e=>{let b=e.target.closest('button[data-kind]');if(!b)return;kind=b.dataset.kind;document.querySelectorAll('#kindTabs button').forEach(x=>x.classList.toggle('on',x===b));refresh()};$('specialPicker').onclick=e=>{let b=e.target.closest('button[data-special]');if(!b)return;part=b.dataset.special;$('part').value=part;loadCurrent()};$('variants').onclick=e=>{let b=e.target.closest('button[data-v]');if(!b)return;variant=b.dataset.v;document.querySelectorAll('#variants button').forEach(x=>x.classList.toggle('on',x===b));loadCurrent()};$('part').onchange=loadCurrent;$('wholeGlyph').oninput=()=>{if(kind!=='G')return;let v=[...$('wholeGlyph').value].find(ch=>/[가-힣]/.test(ch));if(v){part=v;$('wholeGlyph').value=v;loadCurrent()}};

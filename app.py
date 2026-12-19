@@ -172,9 +172,34 @@ def generate():
         pen=TTGlyphPen(None)
         draw_strokes(pen, clean.get('S:'+ch, []), (100,100,800,800), weight)
         gd[gn]=pen.glyph(); metrics[gn]=(1000+spacing,0)
-    for ch in ['♡','♥','☆','★','☺','✓','♪','♫']:
-        code=ord(ch); gn=gname(ch); order.append(gn); cmap[code]=gn
-        gd[gn]=symbol_glyph(ch); metrics[gn]=(1000+spacing,0)
+    # Expanded symbol gallery. Every symbol can be hand-drawn in the editor;
+    # when no custom strokes exist, use a clean built-in outline where supported.
+    EXTRA_SYMBOLS = list('○●◯◎◉◌◍◐◑◒◓◔◕◖◗◦•∙□■▢▣▤▥▦▧▨▩▪▫▬▭▮▯△▲▽▼▷▶◁◀◇◆◈◊⬠⬡❥❣ღდ۵✦✧✩✪✫✬✭✮✯✰❀✿❁❃❋☘♧♣♤♠♦♢←↑→↓↔↕↖↗↘↙⇐⇑⇒⇓⇔⇕➜➝➞➟➠➡⬅⬆⬇↩↪↶↷♬♩♭♮♯✔✕✖✗✘☑☒☀☁☂☃☄☾☽☻☹⚑⚐⚡♨€£¥¢₹₽₺₫₴₦₱₲₡₵₸₼₾٪‰°℃℉№§¶†‡…·※¿¡')
+    ALL_SYMBOLS = list(dict.fromkeys(['♡','♥','☆','★','☺','✓','♪','♫'] + SPECIAL_CHARS + EXTRA_SYMBOLS))
+    for ch in ALL_SYMBOLS:
+        code=ord(ch); gn=gname(ch)
+        if code in cmap: continue
+        order.append(gn); cmap[code]=gn
+        custom = clean.get('S:'+ch, [])
+        if custom:
+            pen=TTGlyphPen(None)
+            draw_strokes(pen, custom, (100,100,800,800), weight)
+            gd[gn]=pen.glyph()
+        elif ch in ['♡','♥','☆','★','☺','✓','♪','♫']:
+            gd[gn]=symbol_glyph(ch)
+        else:
+            # Generic fallback: a visible compact glyph placeholder; user can replace it
+            # with their own handwriting in the special-character editor.
+            pen=TTGlyphPen(None)
+            if ch in '○◯◎◉●□■▢△▲▽▼◇◆◈◊':
+                draw_strokes(pen,[{'points':[[150,150],[850,150],[850,850],[150,850],[150,150]],'width':max(24,weight)}],(100,100,800,800),weight)
+            elif ch in '←↑→↓↔↕':
+                paths={'←':[[800,500],[180,500],[390,280],[180,500],[390,720]],'→':[[180,500],[820,500],[610,280],[820,500],[610,720]],'↑':[[500,150],[500,820],[280,610],[500,820],[720,610]],'↓':[[500,820],[500,150],[280,360],[500,150],[720,360]],'↔':[[120,500],[880,500],[650,280],[880,500],[650,720]],'↕':[[500,120],[500,880],[280,650],[500,880],[720,650]]}
+                draw_strokes(pen,[{'points':paths[ch],'width':max(28,weight)}],(100,100,800,800),weight)
+            else:
+                draw_strokes(pen,[{'points':[[180,500],[820,500]],'width':max(24,weight)}],(100,100,800,800),weight)
+            gd[gn]=pen.glyph()
+        metrics[gn]=(1000+spacing,0)
     fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(gd)
     fb.setupHorizontalMetrics(metrics); fb.setupHorizontalHeader(ascent=900, descent=-100)
     ps = re.sub(r'[^A-Za-z0-9-]', '', name.replace(' ','-'))[:40] or 'Pink-Handwriting'
